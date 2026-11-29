@@ -11,6 +11,10 @@
 #include <inttypes.h>
 #include <CoreFoundation/CoreFoundation.h>
 
+#ifndef kIORegistryEntryPropertyKeysKey
+#define kIORegistryEntryPropertyKeysKey "IORegistryEntryPropertyKeys"
+#endif
+
 extern task_t tfp0;
 uint64_t kbase = 0;
 uint64_t kslide = 0;
@@ -41,11 +45,26 @@ uint64_t get_kbase_via_kext(void) {
         }
     }
 
-    if(kreadbuf(pri.pri_addr + LOADED_KEXT_SUMMARY_HDR_NAME_OFF, kext_name, sizeof(kext_name)) != KERN_SUCCESS) return 0;
-    printf("kext_name: %s\n", kext_name);
+    uint64_t kext_addr_slid = 0;
+    if(isSPTM() == true) {
+        if(kreadbuf(pri.pri_addr + LOADED_KEXT_SUMMARY_HDR_NAME_OFF + LOADED_KEXT_SUMMARY_HDR_STRUCTURE_SIZE*2, kext_name, sizeof(kext_name)) != KERN_SUCCESS) return 0;
+        printf("kext_name: %s\n", kext_name);
 
-    uint64_t kext_addr_slid = kread64(pri.pri_addr + LOADED_KEXT_SUMMARY_HDR_ADDR_OFF);
-    printf("kext_addr_slid: 0x%llx\n", kext_addr_slid);
+        if(strcmp(kext_name, "com.apple.kec.Libm") != 0) {
+            printf("couldn't find com.apple.kec.Libm\n");
+            return 0;
+        }
+
+        kext_addr_slid = kread64(pri.pri_addr + LOADED_KEXT_SUMMARY_HDR_ADDR_OFF + LOADED_KEXT_SUMMARY_HDR_STRUCTURE_SIZE*2);
+        printf("kext_addr_slid: 0x%llx\n", kext_addr_slid);
+    }
+    else {
+        if(kreadbuf(pri.pri_addr + LOADED_KEXT_SUMMARY_HDR_NAME_OFF, kext_name, sizeof(kext_name)) != KERN_SUCCESS) return 0;
+        printf("kext_name: %s\n", kext_name);
+
+        kext_addr_slid = kread64(pri.pri_addr + LOADED_KEXT_SUMMARY_HDR_ADDR_OFF);
+        printf("kext_addr_slid: 0x%llx\n", kext_addr_slid);
+    }
 
     if((kext_name_cf = CFStringCreateWithCStringNoCopy(kCFAllocatorDefault, kext_name, kCFStringEncodingUTF8, kCFAllocatorNull)) == NULL) return 0;
 
@@ -69,7 +88,14 @@ uint64_t get_kbase_via_kext(void) {
 
     if(!(kext_addr_slid > kext_addr))   return 0;
 
-    uint64_t kbase = 0xfffffff007004000 + (kext_addr_slid - kext_addr);    
+    uint64_t kbase = 0;
+    if(isSPTM() == true) {
+        kbase = 0xfffffff007004000 + (kext_addr_slid - kext_addr);
+    }
+    else {
+        kbase = 0xFFFFFFF007004000 + (kext_addr_slid - kext_addr);
+    }
+    
 
     return kbase;
 }
@@ -169,4 +195,25 @@ void kmemcpy(uint64_t dest, uint64_t src, uint32_t length) {
       // copy from kernel
       kreadbuf(src, (void*)dest, length);
     }
+}
+
+// ref: https://github.com/opa334/Dopamine/blob/3.0.13/Application/Dopamine/Jailbreak/DOEnvironmentManager.m#L224
+bool isSPTM(void)
+{
+    // if (@available(iOS 17.0, *)) {
+        io_registry_entry_t memory_map = IORegistryEntryFromPath(kIOMasterPortDefault, "IODeviceTree:/chosen/memory-map");
+        if (memory_map == IO_OBJECT_NULL)   return false;
+
+        CFArrayRef keys = (CFArrayRef)IORegistryEntryCreateCFProperty(memory_map, CFSTR(kIORegistryEntryPropertyKeysKey), kCFAllocatorDefault, 0);
+        IOObjectRelease(memory_map);
+        if (!keys)  return false;
+
+        CFRange range = CFRangeMake(0, CFArrayGetCount(keys));
+
+        bool isSPTM = CFArrayContainsValue(keys, range, CFSTR("SPTM")) && CFArrayContainsValue(keys, range, CFSTR("TXM"));
+        CFRelease(keys);
+
+        return isSPTM;
+    // }
+    // return false;
 }

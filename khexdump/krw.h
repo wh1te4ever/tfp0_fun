@@ -6,6 +6,7 @@
 #define VM_KERN_MEMORY_OSKEXT (5)
 #define LOADED_KEXT_SUMMARY_HDR_NAME_OFF (0x10)
 #define LOADED_KEXT_SUMMARY_HDR_ADDR_OFF (0x60)
+#define LOADED_KEXT_SUMMARY_HDR_STRUCTURE_SIZE (0x88)
 #define kOSBundleLoadAddressKey "OSBundleLoadAddress"
 
 int
@@ -51,3 +52,5 @@ uint64_t kalloc(size_t sz);
 void kfree(uint64_t kaddr, size_t sz);
 
 void kmemcpy(uint64_t dest, uint64_t src, uint32_t length);
+
+bool isSPTM(void);
