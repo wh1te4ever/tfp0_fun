@@ -1,4 +1,5 @@
 #include "krw.h"
+#include "slide.h"
 #include <unistd.h>
 #include <stdio.h>
 #include <errno.h>
@@ -66,6 +67,11 @@ int main(int argc, char *argv[], char *envp[]) {
 		printf("tfp0: 0x%x\n", tfp0);
 
 		int r = get_kbase(&kbase);
+		// if(kbase == 0) {
+		// 	kbase = palera1n_get_slide();
+		// 	if(kbase)	r = 0;
+		// }
+
     	printf("get_kbase ret: %d, kbase: 0x%llx\n", r, kbase);
 
 		uint64_t addr = kbase;
