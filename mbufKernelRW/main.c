@@ -319,8 +319,10 @@ int main(int argc, char *argv[], char *envp[]) {
     printf("sig = 0x%llx\n", sig);
     // assert(sig == 0x100000cfeedfacf);
     uint64_t kptr = kextrw_kalloc(PAGE_SIZE);
+	uint64_t val = kextrw_kread64(kptr);
+    printf("kptr = 0x%llx -> val: 0x%llx\n", kptr, val);;
     krw_socket_kwrite64(kptr, 0xcafebabe67676767);
-    uint64_t val = kextrw_kread64(kptr);
+    val = kextrw_kread64(kptr);
     printf("kptr = 0x%llx -> val: 0x%llx\n", kptr, val);;
     // assert(val == 0x4142434413371338);
     kextrw_kfree(kptr, PAGE_SIZE);
