@@ -3,3 +3,4 @@ In their [Terminus](https://github.com/Revealer-team/Terminus/tree/b13ceb9300d33
 
 ### Target Devices
 - MacBook Air M5(T8142, Mac17,3) / macOS 27.2.1
+- iPhone 11 Pro(T8030, iPhone12,3) / iOS 27.0.1
